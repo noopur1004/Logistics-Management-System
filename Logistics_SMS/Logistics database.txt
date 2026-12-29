@@ -1,0 +1,80 @@
+CREATE DATABASE logistics_ndb;
+USE logistics_ndb;
+
+show tables;
+
+CREATE TABLE users (
+    user_id    INT PRIMARY KEY AUTO_INCREMENT,
+    name       VARCHAR(100) NOT NULL,
+    email      VARCHAR(100) NOT NULL UNIQUE,
+    password   VARCHAR(255) NOT NULL,
+    role       ENUM('SELLER', 'CUSTOMER') NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    phone      VARCHAR(20) DEFAULT NULL,
+    address    VARCHAR(255) DEFAULT NULL,
+    city       VARCHAR(100) DEFAULT NULL,
+    state      VARCHAR(100) DEFAULT NULL,
+    pincode    VARCHAR(10) DEFAULT NULL
+);
+
+CREATE TABLE products (
+    product_id INT PRIMARY KEY AUTO_INCREMENT,
+    seller_id  INT NOT NULL,
+    name       VARCHAR(100) NOT NULL,
+    price      DECIMAL(10, 2) NOT NULL,
+    quantity   INT NOT NULL DEFAULT 0,
+    FOREIGN KEY (seller_id) REFERENCES users(user_id)
+);
+
+CREATE TABLE orders (
+    order_id        INT PRIMARY KEY AUTO_INCREMENT,
+    customer_id     INT NOT NULL,
+    seller_id       INT NOT NULL,
+    status          ENUM('PENDING', 'PLACED', 'ACCEPTED', 'REJECTED') NOT NULL DEFAULT 'PLACED',
+    total_amount    DECIMAL(10, 2) NOT NULL,
+    tracking_id     VARCHAR(50) DEFAULT NULL,
+    shipment_status ENUM('PLACED', 'CONFIRMED', 'SHIPPED', 'IN TRANSIT', 'DELIVERED') DEFAULT NULL,
+    order_date      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (customer_id) REFERENCES users(user_id),
+    FOREIGN KEY (seller_id)   REFERENCES users(user_id)
+);
+
+CREATE TABLE order_items (
+    order_item_id INT PRIMARY KEY AUTO_INCREMENT,
+    order_id      INT NOT NULL,
+    product_id    INT NOT NULL,
+    quantity      INT NOT NULL,
+    price         DECIMAL(10, 2) NOT NULL,
+    FOREIGN KEY (order_id)   REFERENCES orders(order_id),
+    FOREIGN KEY (product_id) REFERENCES products(product_id)
+);
+
+CREATE TABLE cart (
+    cart_id     INT PRIMARY KEY AUTO_INCREMENT,
+    customer_id INT NOT NULL,
+    product_id  INT NOT NULL,
+    quantity    INT NOT NULL DEFAULT 1,
+    UNIQUE KEY uq_cart_item (customer_id, product_id),
+    FOREIGN KEY (customer_id) REFERENCES users(user_id),
+    FOREIGN KEY (product_id)  REFERENCES products(product_id)
+);
+
+CREATE TABLE payments (
+    payment_id         INT PRIMARY KEY AUTO_INCREMENT,
+    order_id           INT NOT NULL,
+    customer_id        INT NOT NULL,
+    seller_id          INT NOT NULL,
+    amount             DECIMAL(10, 2) NOT NULL,
+    payment_method     ENUM('CARD', 'UPI', 'NET_BANKING', 'WALLET') NOT NULL,
+    payment_status     ENUM('PENDING', 'SUCCESS', 'FAILED') NOT NULL DEFAULT 'PENDING',
+    transaction_id     VARCHAR(50) NOT NULL UNIQUE,
+    payment_date       DATETIME DEFAULT CURRENT_TIMESTAMP,
+    card_holder_name   VARCHAR(100) DEFAULT NULL,
+    masked_card_number VARCHAR(25) DEFAULT NULL,
+    card_expiry        VARCHAR(10) DEFAULT NULL,
+    upi_id             VARCHAR(100) DEFAULT NULL,
+    FOREIGN KEY (order_id)    REFERENCES orders(order_id),
+    FOREIGN KEY (customer_id) REFERENCES users(user_id),
+    FOREIGN KEY (seller_id)   REFERENCES users(user_id)
+);
+
